@@ -1,0 +1,12 @@
+{
+  "説明": "蒼渓会ポータルに出すアプリの一覧。アプリを足すときは apps に1つ足す。書き方はアプリ管理フォルダの「ポータル掲載手順.md」。個人情報・パスワードは書かない。",
+  "apps": [
+    {"id": "bento", "nm": "お弁当注文", "url": "https://soukeikai.github.io/bento-order/", "facs": ["all"], "area": "食事・食品", "kw": "弁当 べんとう 昼食 注文 給食", "st": "live", "ic": "bento"},
+    {"id": "menu", "nm": "献立・栄養", "url": "", "facs": ["sava"], "area": "食事・食品", "kw": "献立 メニュー 栄養 給食 弁当", "st": "trial", "ic": "menu"},
+    {"id": "cut", "nm": "材料の切り方", "url": "", "facs": ["sava"], "area": "食事・食品", "kw": "切り方 調理 下ごしらえ", "st": "trial", "ic": "knife"},
+    {"id": "prod", "nm": "ピザ・ナッツ生産", "url": "", "facs": ["sava"], "area": "食事・食品", "kw": "ピザ ナッツ 生産 製造 totonoi 在庫", "st": "trial", "ic": "box"},
+    {"id": "att", "nm": "出欠・工賃", "url": "", "facs": ["kale", "sava"], "area": "利用者支援", "kw": "出欠 出席 欠席 食事提供 工賃 賃金 シフト", "st": "trial", "ic": "check"},
+    {"id": "program", "nm": "活動プログラム", "url": "", "facs": ["voyage"], "area": "利用者支援", "kw": "プログラム 活動 学部 予定", "st": "trial", "ic": "cal"},
+    {"id": "kintai", "nm": "出勤簿", "url": "", "facs": ["soumu"], "area": "総務・経理", "kw": "出勤 勤怠 職員 タイムカード", "st": "soon", "ic": "clock"}
+  ]
+}
