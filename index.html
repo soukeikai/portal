@@ -294,8 +294,11 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const $ = id => document.getElementById(id);
 
 /* ---------------- ログインと名簿確認 ---------------- */
-// 覚えておくのはこのタブの中だけ（タブを閉じると消える）。名簿そのものは持たない
-const SESSION_KEY = 'soukeikai-portal-session';
+// 名簿確認の部品（gate.js）と共通の場所に覚える。ポータルで入れば、アプリでもそのまま入れる。
+// 中身は Google のログイン証明（約1時間で切れる）と氏名・所属だけ。期限が切れたら使わない。名簿そのものは持たない
+const SESSION_KEY = 'soukeikai-gate-session';
+const store = localStorage;
+const subOf = c => { try { const p = c.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(atob(p + '==='.slice((p.length + 3) % 4))).sub || null; } catch (e) { return null; } };
 let me = null;      // { name, dept, mine, exp, checkedAt, credential }
 let cur = null, autoGo = localStorage.getItem('soukeikai-portal-auto') === '1';
 const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
@@ -333,14 +336,14 @@ async function onGoogleCredential(resp) {
 }
 
 function startSession(s) {
-  me = { ...s, mine: mineOf(s.dept), checkedAt: Date.now() };
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(me));
+  me = { ...s, sub: s.demo ? 'demo' : subOf(s.credential), mine: mineOf(s.dept), checkedAt: Date.now() };
+  store.setItem(SESSION_KEY, JSON.stringify(me));
   paintMe();
   if (autoGo && me.mine) openFac(me.mine); else go('mode');
 }
 
 function endSession(text) {
-  me = null; sessionStorage.removeItem(SESSION_KEY);
+  me = null; store.removeItem(SESSION_KEY);
   if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
   go('login');
   if (text) showMsg(text, 'info'); else hideMsg();
@@ -356,11 +359,13 @@ async function recheck() {
   try {
     const r = await checkRoster(me.credential);
     if (!r.ok) { endSession(REASONS[r.reason] || REASONS.bad_token); return; }
-    me.checkedAt = Date.now(); sessionStorage.setItem(SESSION_KEY, JSON.stringify(me));
+    me.checkedAt = Date.now(); store.setItem(SESSION_KEY, JSON.stringify(me));
   } catch (e) { /* 電波が悪いだけのときは、そのまま使えるようにする */ }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recheck(); });
 setInterval(recheck, 60000);
+// アプリ（gate.js）でログアウトしたら、ポータルも閉じる
+window.addEventListener('storage', e => { if ((e.key === SESSION_KEY || e.key === null) && me && !store.getItem(SESSION_KEY)) endSession('ほかの画面でログアウトしました。'); });
 
 function mineOf(dept) {
   const d = String(dept || '');
@@ -479,12 +484,12 @@ document.querySelectorAll('img.mark').forEach(i => i.src = $('logo-img').src);
 window.addEventListener('scroll', () => document.querySelectorAll('.bar').forEach(b => b.classList.toggle('scrolled', window.scrollY > 4)), { passive: true });
 $('sw-auto').classList.toggle('on', autoGo);
 try {
-  const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+  const saved = JSON.parse(store.getItem(SESSION_KEY) || 'null');
   if (saved && Date.now() < saved.exp * 1000 && (ready || saved.demo)) {
     me = saved; paintMe(); go('mode');
     me.checkedAt = 0; recheck();   // 開き直したら、すぐ名簿を確かめ直す
   }
-} catch (e) { sessionStorage.removeItem(SESSION_KEY); }
+} catch (e) { store.removeItem(SESSION_KEY); }
 loadApps();
 initLogin();
 </script>
