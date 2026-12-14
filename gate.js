@@ -107,7 +107,7 @@
   function samePerson(a, b) {
     if (!a || !b) return true;
     if (a.sub && b.sub) return a.sub === b.sub;
-    return a.name === b.name && a.dept === b.dept;
+    return a.name === b.name && a.dept === b.dept && (a.role || '') === (b.role || '');
   }
 
   function checkRoster(credential) {
@@ -204,7 +204,7 @@
     return checkRoster(resp && resp.credential).then(function (r) {
       busy(false);
       if (!r || !r.ok) { showMsg(REASONS[r && r.reason] || REASONS.server_error); disableAuto(); return; }
-      enter({ name: r.name || '', dept: r.dept || '', exp: Number(r.exp), sub: subOf(resp.credential), checkedAt: now(), credential: resp.credential });
+      enter({ name: r.name || '', dept: r.dept || '', role: r.role || '', exp: Number(r.exp), sub: subOf(resp.credential), checkedAt: now(), credential: resp.credential });
     }, function () {
       busy(false); showMsg(REASONS.network);
     });
@@ -279,10 +279,10 @@
   /* ---------- アプリから使うもの ---------- */
   var api = {
     version: '1.0',
-    /** 名簿で確かめられたら { name, dept, demo } が届く。データの読みこみはこのあとで */
+    /** 名簿で確かめられたら { name, dept, role, admin, demo } が届く（admin＝名簿の「権限」が「管理者」）。データの読みこみはこのあとで */
     ready: ready,
     /** いまの人。ロック中は null */
-    user: function () { return me ? { name: me.name, dept: me.dept, demo: !!me.demo } : null; },
+    user: function () { return me ? { name: me.name, dept: me.dept, role: me.role || '', admin: me.role === '管理者', demo: !!me.demo } : null; },
     /** Google のログイン証明（Apps Script 側で本人確認するとき用）。見本・期限切れは null */
     credential: function () { return me && !me.demo && alive(me) ? me.credential : null; },
     /** ログアウト（ポータルと全部のアプリから消える） */
