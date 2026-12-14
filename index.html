@@ -417,12 +417,26 @@ function mineOf(dept) {
   return p ? p.id : null;
 }
 
+/* あいさつ：時間帯ごとの候補から、開くたびに1つえらぶ（{n} は名前） */
+const GREETS = {
+  morning: ['{n}さん、おはようございます', 'おはよう、{n}さん！', '{n}さん、おはよ〜☀️', 'グッモーニン、{n}さん！', '{n}さん、今日もよろしくね'],
+  day:     ['{n}さん、こんにちは', 'ハロー、{n}さん！', 'ヤッホー、{n}さん！', '{n}さん、おつかれさま〜', '{n}さん、ひと息ついてる？'],
+  evening: ['{n}さん、こんばんは', '{n}さん、おつかれさまです', '今日もおつかれさま、{n}さん！', '{n}さん、ゆっくり休んでね🌙'],
+  night:   ['{n}さん、夜おそくまでおつかれさま', '{n}さん、こんばんは🌙 無理しないでね'],
+  friday:  ['{n}さん、今週もおつかれさま！', 'ハッピーフライデー、{n}さん！'],
+};
+function greeting(name) {
+  const now = new Date(), h = now.getHours();
+  const slot = h >= 4 && h < 10 ? 'morning' : h < 17 && h >= 10 ? 'day' : h >= 17 && h < 22 ? 'evening' : 'night';
+  let list = GREETS[slot];
+  if (now.getDay() === 5 && h >= 15 && h < 22) list = list.concat(GREETS.friday); // 金曜の午後から
+  return list[Math.floor(Math.random() * list.length)].replaceAll('{n}', name);
+}
+
 function paintMe() {
   const initial = (me?.name || '?').trim().charAt(0);
   document.querySelectorAll('.me').forEach(b => b.textContent = initial);
-  const h = new Date().getHours();
-  const hello = h < 10 ? 'おはようございます' : h < 18 ? 'こんにちは' : 'おつかれさまです';
-  $('greet').textContent = `${me.name || ''}さん、${hello}`;
+  $('greet').textContent = greeting(me.name || '');
   $('menu-who').textContent = `${me.name || ''}さん`;
   $('menu-dept').textContent = me.demo ? '見本で入っています（名簿は確かめていません）' : (me.dept ? `所属：${me.dept}` : '所属：名簿に記入なし');
   $('auto-row').style.display = me.mine ? '' : 'none';
