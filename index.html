@@ -71,6 +71,11 @@
   .chev { color: #c3cad4; flex-shrink: 0; }
   .note { margin-top: 14px; font-size: 12px; color: var(--faint); line-height: 1.7; padding: 0 4px; }
 
+  /* よく使うアプリ（この端末で開いた回数から、上位3つ） */
+  .fav { margin: 4px 0 28px; }
+  .fav .sec-label { margin: 0 4px 12px; }
+  .fav .apps { gap: 8px; }
+
   /* 今週の会議（会議カレンダーから読む。正本はカレンダー） */
   .week-head { display: flex; align-items: baseline; justify-content: space-between; margin: 32px 4px 10px; }
   .week-head .sec-label { margin: 0; }
@@ -177,6 +182,10 @@
     <div class="bar"><div class="ttl"><img class="mark" alt="">蒼渓会ポータル</div><button class="me" onclick="openMenu()" aria-label="自分のメニュー"></button></div>
     <div class="body">
       <div class="greet" id="greet"></div>
+      <div class="fav" id="fav" hidden>
+        <div class="sec-label" id="fav-label">よく使うアプリ</div>
+        <div class="apps" id="fav-list"></div>
+      </div>
       <div class="h2">何から探しますか</div>
       <div class="group">
         <button class="row" onclick="go('fac')">
@@ -204,6 +213,8 @@
   <section class="screen" id="s-fac">
     <div class="bar"><button class="back" onclick="go('mode')" aria-label="戻る"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ttl">事業所から</div><button class="me" onclick="openMenu()" aria-label="自分のメニュー"></button></div>
     <div class="body">
+      <div class="sec-label">法人全体</div>
+      <div class="fac-grid" id="all-grid"></div>
       <div class="sec-label">事業所</div>
       <div class="fac-grid" id="fac-grid"></div>
       <div class="sec-label">法人本部</div>
@@ -282,6 +293,7 @@ async function loadApps() {
   }
   if (cur && $('s-apps').classList.contains('on')) openFac(cur);
   if ($('s-biz').classList.contains('on')) renderBiz();
+  if (me && $('s-mode').classList.contains('on')) renderFav();
 }
 
 // 事業所。名簿の「所属」にこの名前が入っていたら、その事業所を自分の所属として扱う
@@ -297,7 +309,9 @@ const FACS = [
 const DEPTS = [
   { id:'soumu',   nm:'総務経理',   sub:'法人本部',          ic:'desk',  c:'#55606e', bg:'#e7eaee' },
 ];
-const PLACES = [...FACS, ...DEPTS];
+// 全事業所で使うアプリ（apps.json の facs が "all"）は、各事業所には混ぜず、この1か所にまとめる
+const ALL = { id:'all', nm:'全事業所', sub:'法人全体で使うもの', ic:'grid', c:'#3b4a63', bg:'#e6e9f0' };
+const PLACES = [ALL, ...FACS, ...DEPTS];
 const ST = { live:'使用中', trial:'試作中', soon:'準備中' };
 
 const I = {
@@ -441,14 +455,17 @@ function demoLogin() {
 }
 
 /* ---------------- 画面 ---------------- */
-const appsOf = id => APPS.filter(a => a.facs.includes('all') || a.facs.includes(id));
+// その場所のアプリだけ（「全事業所」を開いたときは facs が all のアプリ）
+const appsOf = id => APPS.filter(a => a.facs.includes(id));
+// 自分が使えるアプリ（自分の事業所＋全事業所）。「すぐ開けるアプリ」に使う
+const usableBy = id => APPS.filter(a => a.facs.includes('all') || a.facs.includes(id));
 const whereOf = a => a.facs.includes('all') ? '全事業所' : a.facs.map(id => PLACES.find(p => p.id === id)?.nm || id).join('・');
 const badge = a => `<span class="st ${a.st}">${ST[a.st]}</span>`;
 const CHEV = document.querySelector('.chev')?.outerHTML || '';
 const canOpen = a => !!a.url && a.st !== 'soon';
 // 開けるアプリはそのまま開く（リンク）。まだのものは押すと理由を出す
 const appTag = (a, cls, inner) => canOpen(a)
-  ? `<a class="${cls}" href="${esc(a.url)}" target="_blank" rel="noopener">${inner}</a>`
+  ? `<a class="${cls}" href="${esc(a.url)}" target="_blank" rel="noopener" onclick="used('${a.id}')">${inner}</a>`
   : `<button class="${cls} off" onclick="notYet('${a.id}')">${inner}</button>`;
 function notYet(id) {
   const a = APPS.find(x => x.id === id);
@@ -462,6 +479,7 @@ function renderFacs() {
       <div class="nm">${f.nm}</div>
       ${f.id===me?.mine ? '<div class="tag">所属</div>' : `<div class="sub">${f.sub}</div>`}
     </button>`;
+  $('all-grid').innerHTML = btn(ALL);
   $('fac-grid').innerHTML = FACS.map(btn).join('');
   $('dept-grid').innerHTML = DEPTS.map(btn).join('');
 }
@@ -473,7 +491,7 @@ function openFac(id) {
   const list = appsOf(id);
   $('apps').innerHTML = list.length
     ? list.map(a => appTag(a, 'app', `<div class="tile">${icon(a.ic, 'currentColor', 30)}</div>${esc(a.nm)}${badge(a)}`)).join('')
-    : '<div class="empty">この事業所のアプリはまだありません。</div>';
+    : '<div class="empty">' + (id === 'all' ? '全事業所で使うアプリはまだありません。' : 'この事業所だけのアプリはまだありません。<br>全事業所で使うアプリは「全事業所」にあります。') + '</div>';
   go('apps');
 }
 
@@ -500,12 +518,33 @@ function toggleAuto() {
 
 function go(k) {
   if (k !== 'login' && !me) k = 'login';
-  if (k === 'mode') loadMeetings();
+  if (k === 'mode') { renderFav(); loadMeetings(); }
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + k));
   window.scrollTo(0, 0);
 }
 let tt;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2400); }
+
+/* ---------------- よく使うアプリ ---------------- */
+// この端末で開いた回数を数える（アプリの id と回数だけ。個人の情報は入れない）。端末ごと・人ごとに自然に変わる
+const USE_KEY = 'soukeikai-portal-used';
+const useLog = () => { try { return JSON.parse(localStorage.getItem(USE_KEY)) || {}; } catch (_) { return {}; } };
+function used(id) {
+  const u = useLog(); const [n = 0] = u[id] || [];
+  u[id] = [n + 1, Date.now()];
+  localStorage.setItem(USE_KEY, JSON.stringify(u));
+}
+function renderFav() {
+  const u = useLog(), open = APPS.filter(canOpen);
+  // 開いたことがあるアプリを回数順（同じなら最近の順）。まだ無いときは、自分の事業所で使えるアプリ
+  let list = open.filter(a => u[a.id]).sort((a, b) => (u[b.id][0] - u[a.id][0]) || (u[b.id][1] - u[a.id][1]));
+  const tried = list.length > 0;
+  if (list.length < 3) list = list.concat((me?.mine ? usableBy(me.mine) : open).filter(a => canOpen(a) && !list.includes(a)));
+  list = list.slice(0, 3);
+  $('fav').hidden = !list.length;
+  $('fav-label').textContent = tried ? 'よく使うアプリ' : 'すぐ開けるアプリ';
+  $('fav-list').innerHTML = list.map(a => appTag(a, 'app', `<div class="tile">${icon(a.ic, 'currentColor', 30)}</div>${esc(a.nm)}`)).join('');
+}
 
 /* ---------------- 今週の会議 ---------------- */
 // 正本は「蒼渓会 会議カレンダー」。ポータルは読むだけ。説明欄（議事録リンクなど）は受け取らない
