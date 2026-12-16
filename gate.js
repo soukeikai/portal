@@ -110,6 +110,14 @@
     return a.name === b.name && a.dept === b.dept && (a.role || '') === (b.role || '');
   }
 
+  // 名簿の最新（氏名・所属・権限）を、覚えているログインに写す。変わったら true
+  function refresh(s, r) {
+    var n = { name: r.name || '', dept: r.dept || '', role: r.role || '' };
+    var changed = s.name !== n.name || s.dept !== n.dept || (s.role || '') !== n.role;
+    s.name = n.name; s.dept = n.dept; s.role = n.role;
+    return changed;
+  }
+
   function checkRoster(credential) {
     // text/plain で送る（Apps Script 向け。ポータルと同じ）
     return fetch(CONFIG.CHECK_URL, { method: 'POST', body: JSON.stringify({ credential: credential }) })
@@ -259,7 +267,9 @@
     rechecking = checkRoster(s.credential).then(function (r) {
       if (me !== s) return;
       if (!r || !r.ok) { forget(); disableAuto(); lock(REASONS[r && r.reason] || REASONS.bad_token); return; }
+      var changed = refresh(s, r);
       s.checkedAt = now(); save(s);
+      if (changed) location.reload();   // 所属・権限が変わった：画面を作り直す
     }, function () {
       /* 電波が悪いだけのときは、そのまま使えるようにする（ログイン証明は期限内） */
     }).then(function () { rechecking = null; });
@@ -303,7 +313,7 @@
     checkRoster(s0.credential).then(function (r) {
       if (me !== s0) return;
       if (!r || !r.ok) { forget(); lock(REASONS[r && r.reason] || REASONS.bad_token); return; }
-      s0.checkedAt = now(); save(s0); unlock();
+      refresh(s0, r); s0.checkedAt = now(); save(s0); unlock();
     }, function () {
       if (me === s0) unlock();   // 電波が悪いだけ。ログイン証明は期限内なので開ける
     });
