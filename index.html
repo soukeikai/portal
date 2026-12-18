@@ -216,7 +216,7 @@
       <div class="group">
         <button class="row" onclick="openDocs('manual')">
           <div class="tile" id="mode-ic-manual"></div>
-          <div class="tx"><div class="nm">マニュアル <span class="st soon">準備中</span></div><div class="sub">IT・アプリ、新しく入った方へ、支援、運営、作業</div></div>
+          <div class="tx"><div class="nm">マニュアル</div><div class="sub">IT・アプリ、新しく入った方へ、支援、運営、作業</div></div>
           <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
         <button class="row" onclick="openDocs('rules')">
@@ -353,9 +353,9 @@ const ST = { live:'使用中', trial:'試作中', soon:'準備中' };
 
 // マニュアル・規定集の分類。url が空のあいだは「準備中」。このファイルは誰でも読めるので、中身や社内だけの URL は書かない
 const DOCS = {
-  manual: { nm:'マニュアル', sub:'仕事のやり方を調べる', ic:'book', note:'いまは準備中です。IT・アプリのマニュアルから作っています。', items: [
-    { nm:'IT・アプリ',       sub:'ポータル、AI、Slack、Google',        ic:'desk',  url:'' },
-    { nm:'新しく入った方へ', sub:'はじめの準備と、最初の1か月',        ic:'leaf',  url:'' },
+  manual: { nm:'マニュアル', sub:'仕事のやり方を調べる', ic:'book', note:'支援・運営・作業は準備中です。受け入れのチェックリストは、マニュアルを開いた上の「チェックリスト」にあります。', items: [
+    { nm:'IT・アプリ',       sub:'ポータル、AI、Slack、Google',        ic:'desk',  url:'https://soukeikai.github.io/manual/#/it' },
+    { nm:'新しく入った方へ', sub:'はじめの準備と、最初の1か月',        ic:'leaf',  url:'https://soukeikai.github.io/manual/#/new' },
     { nm:'支援',             sub:'日々の支援、記録、緊急のとき',       ic:'heart', url:'' },
     { nm:'運営',             sub:'会議、書類、事務の手続き',           ic:'cal',   url:'' },
     { nm:'作業',             sub:'製造、納品、農作業などの手順',       ic:'box',   url:'' },
