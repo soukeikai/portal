@@ -67,6 +67,8 @@
   .row .tile { width: 48px; height: 48px; border-radius: 14px; background: var(--ao-soft); color: var(--ao); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .row .tx { flex: 1; min-width: 0; }
   .row .nm { font-size: 16px; font-weight: 700; }
+  .row .nm .st { margin-left: 6px; }
+  .row.biz .nm .st { margin-left: 0; }
   .row .sub { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 2px; }
   .chev { color: #c3cad4; flex-shrink: 0; }
   .note { margin-top: 14px; font-size: 12px; color: var(--faint); line-height: 1.7; padding: 0 4px; }
@@ -210,6 +212,20 @@
       </div>
       <p class="note">どちらから入っても、同じアプリが開きます。</p>
 
+      <div class="sec-label">調べる</div>
+      <div class="group">
+        <button class="row" onclick="openDocs('manual')">
+          <div class="tile" id="mode-ic-manual"></div>
+          <div class="tx"><div class="nm">マニュアル <span class="st soon">準備中</span></div><div class="sub">IT・アプリ、新しく入った方へ、支援、運営、作業</div></div>
+          <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <button class="row" onclick="openDocs('rules')">
+          <div class="tile" id="mode-ic-rules"></div>
+          <div class="tx"><div class="nm">規定集 <span class="st soon">準備中</span></div><div class="sub">就業規則、運営規程など、法人のきまり</div></div>
+          <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
       <div id="week" hidden>
         <div class="week-head"><div class="sec-label" id="week-label">今週の会議</div><div class="period" id="week-period"></div></div>
         <div class="group" id="week-list"><div class="week-empty">読みこみ中…</div></div>
@@ -241,6 +257,16 @@
       <div class="fac-head" id="fac-head"></div>
       <div class="apps" id="apps"></div>
       <button class="switch-fac" onclick="go('fac')">他の事業所を見る</button>
+    </div>
+  </section>
+
+  <!-- マニュアル・規定集（中身は準備中。できたものから DOCS の url を入れる） -->
+  <section class="screen" id="s-docs">
+    <div class="bar"><button class="back" onclick="go('mode')" aria-label="戻る"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ttl" id="docs-ttl"></div><button class="me" onclick="openMenu()" aria-label="自分のメニュー"></button></div>
+    <div class="body">
+      <div class="fac-head" id="docs-head"></div>
+      <div class="group" id="docs-list"></div>
+      <p class="note" id="docs-note"></p>
     </div>
   </section>
 
@@ -325,7 +351,27 @@ const PLACES = [ALL, ...FACS, ...DEPTS];
 const ADVICE = { id:'advice', nm:'助言プロセス', sub:'提案して助言をもらう', ic:'apple', url:'https://soukeikai.github.io/advice-process/', kw:'助言 提案 起案 意思決定 アイデア 相談' };
 const ST = { live:'使用中', trial:'試作中', soon:'準備中' };
 
+// マニュアル・規定集の分類。url が空のあいだは「準備中」。このファイルは誰でも読めるので、中身や社内だけの URL は書かない
+const DOCS = {
+  manual: { nm:'マニュアル', sub:'仕事のやり方を調べる', ic:'book', note:'いまは準備中です。IT・アプリのマニュアルから作っています。', items: [
+    { nm:'IT・アプリ',       sub:'ポータル、AI、Slack、Google',        ic:'desk',  url:'' },
+    { nm:'新しく入った方へ', sub:'はじめの準備と、最初の1か月',        ic:'leaf',  url:'' },
+    { nm:'支援',             sub:'日々の支援、記録、緊急のとき',       ic:'heart', url:'' },
+    { nm:'運営',             sub:'会議、書類、事務の手続き',           ic:'cal',   url:'' },
+    { nm:'作業',             sub:'製造、納品、農作業などの手順',       ic:'box',   url:'' },
+  ] },
+  rules: { nm:'規定集', sub:'法人のきまりを調べる', ic:'rule', note:'いまは準備中です。最新の版を確かめてから載せます。', items: [
+    { nm:'働き方・給与',     sub:'就業規則、給与、育児・介護休業',     ic:'clock', url:'' },
+    { nm:'事業所の運営規程', sub:'事業所ごとの運営のきまり',           ic:'place', url:'' },
+    { nm:'法人・経理',       sub:'定款、経理規程',                     ic:'desk',  url:'' },
+    { nm:'安全・衛生',       sub:'感染症、安全衛生、災害のとき（BCP）', ic:'check', url:'' },
+    { nm:'個人情報・苦情解決', sub:'情報の扱い、相談や苦情の受け方',   ic:'chat',  url:'' },
+  ] },
+};
+
 const I = {
+  book:  '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/>',
+  rule:  '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>',
   apple: '<path d="M12 8c-1.4-1-3.1-1.3-4.5-.7C5 8.3 4.3 11 4.9 14c.7 3.5 3 6.9 5.1 6.9.8 0 1.3-.4 2-.4s1.2.4 2 .4c2.1 0 4.4-3.4 5.1-6.9.6-3-.1-5.7-2.6-6.7-1.4-.6-3.1-.3-4.5.7z"/><path d="M12 8c0-2 .5-3.6 1.8-4.8"/><path d="M13 5.6c1.7-.1 3.3-1 3.9-2.6-1.8-.1-3.4.9-3.9 2.6z"/>',
   idea:  '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>',
   leaf:  '<path d="M5 19c8 0 14-6 14-14C11 5 5 11 5 19zM5 19l7-7"/>',
@@ -547,6 +593,19 @@ function renderBiz() {
     : (adv ? '' : `<div class="empty">「${esc(q)}」に当てはまるアプリはまだありません。<br>言葉を変えるか、事業所から探してください。</div>`));
 }
 
+function openDocs(k) {
+  const d = DOCS[k];
+  $('docs-ttl').textContent = d.nm;
+  $('docs-head').innerHTML = `<div class="tile">${icon(d.ic, 'currentColor', 30)}</div><div><div class="nm">${d.nm}</div><div class="sub">${d.sub}</div></div>`;
+  $('docs-list').innerHTML = d.items.map(x => {
+    const inner = `<div class="tile">${icon(x.ic, 'currentColor', 22)}</div><div class="tx"><div class="nm"><span>${x.nm}</span>${x.url ? '' : '<span class="st soon">準備中</span>'}</div><div class="sub">${x.sub}</div></div>`;
+    return x.url ? `<a class="row biz" href="${esc(x.url)}" target="_blank" rel="noopener">${inner}${CHEV}</a>`
+                 : `<button class="row biz off" onclick="toast('「${x.nm}」は準備中です')">${inner}</button>`;
+  }).join('');
+  $('docs-note').textContent = d.note;
+  go('docs');
+}
+
 function toggleAuto() {
   autoGo = !autoGo;
   localStorage.setItem('soukeikai-portal-auto', autoGo ? '1' : '0'); // 好みの設定だけ。個人の情報は入れない
@@ -649,6 +708,8 @@ async function loadMeetings(force) {
 /* ---------------- はじめに ---------------- */
 $('mode-ic-fac').innerHTML = icon('place', 'currentColor', 26);
 $('mode-ic-biz').innerHTML = icon('grid', 'currentColor', 26);
+$('mode-ic-manual').innerHTML = icon('book', 'currentColor', 26);
+$('mode-ic-rules').innerHTML = icon('rule', 'currentColor', 26);
 document.querySelectorAll('img.mark').forEach(i => i.src = $('logo-img').src);
 // 下へ動かしたら、ヘッダーに細い線を出す
 window.addEventListener('scroll', () => document.querySelectorAll('.bar').forEach(b => b.classList.toggle('scrolled', window.scrollY > 4)), { passive: true });
